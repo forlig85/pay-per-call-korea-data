@@ -112,13 +112,23 @@ Verified on 2026-12-13 (testnet, this repo):
 - `totals()` / `splits()` read back correctly from the deployed contract.
 - All banking-grade arithmetic is unit-tested (withholding incl. VAT and rounding, reverse
   calculation, business days across Christmas/New Year, address parsing).
+- **The paid loop runs end to end with real testnet USDC.** `npm run demo` bought all three
+  endpoints; the in-process facilitator settled each call on Stellar and the API returned the
+  data together with a `PAYMENT-RESPONSE` hash. Each one is a `transfer` of the USDC SAC,
+  successful on testnet:
+
+  | Call | Price | Settlement tx | Ledger |
+  |---|---|---|---|
+  | `GET /v1/business-days` | 0.005 USDC | [`813f17d…3ca34`](https://stellar.expert/explorer/testnet/tx/813f17d359dd26c62a468fd75462237ac47a094500c19e3b3c2f3b1e0337ca34) | 6,219,185 |
+  | `GET /v1/withholding` | 0.01 USDC | [`5879885…1455fe`](https://stellar.expert/explorer/testnet/tx/5879885265ad256c5206f383e53c4ca27112234e8f8fb20268cd43b3311455fe) | 6,219,186 |
+  | `GET /v1/address` | 0.005 USDC | [`ab5c48d…c24342`](https://stellar.expert/explorer/testnet/tx/ab5c48d3725e6aadebf0b6f603170d8772c0150b70df88818f37720178c24342) | 6,219,187 |
+
+  The payer (`GBHK4UB2…JWNV`) authorizes the USDC transfer with a Soroban authorization entry and
+  never touches the transaction envelope; the facilitator's account (`GA3MGUHT…QEBQ`)
+  submits it and pays the network fee (0.0011634 XLM per call).
 
 Not yet done in this workspace, and the reason:
 
-- **The paid call (`npm run demo`) has not been executed.** The payer account is funded with XLM
-  and has the USDC trustline, but testnet USDC comes from Circle's web faucet, which needs a
-  human/browser step. The 402 side, the facilitator kind, and settlement code paths are in place;
-  the first USDC transfer is the next run.
 - **Contract unit tests compile but were not executed here**: the sandbox hit its memory ceiling
   building `stellar-xdr` for the host target (`rustc-LLVM ERROR: out of memory`). The wasm build
   succeeds, and CI (`.github/workflows/ci.yml`) runs the tests on GitHub runners.
@@ -153,7 +163,7 @@ test/server.test.ts      10 tests, no funds needed
 
 - [x] Public repo with README and "how to run" (this file)
 - [x] Stellar testnet contract id + transaction hashes
-- [ ] Execute `npm run demo` with testnet USDC and paste three settlement hashes into §4
+- [x] Execute `npm run demo` with testnet USDC and paste three settlement hashes into §4
 - [ ] Optional 3-minute screen recording (not required by the rules — no AI-video risk)
 - [ ] Push the repo under the Make A Rich brand, then submit on DoraHacks
 - [ ] After winning: Didit identity check + W-8BEN within 14 days (XLM payout; exchange deposits need a memo)
@@ -181,6 +191,6 @@ Stellar 위에서 x402로 호출당 USDC를 받는 **한국 시장 데이터 API
 
 테스트넷에 `RevenueLedger` 컨트랙트를 배포·초기화해 두었고(`CBASBFFI…I6KF`), 정산된 호출을
 온체인에 기록하고 수익을 bps로 분배합니다. `npm test` 10개가 통과하며, 402 응답에는
-`stellar:testnet`·USDC 계약주소·금액·payTo가 실제 값으로 실려 나옵니다. 아직 남은 한 가지는
-테스트넷 USDC를 받아 `npm run demo`로 실제 결제 1건을 만드는 일입니다(Circle 웹 faucet은 사람 손이
-필요합니다).
+`stellar:testnet`·USDC 계약주소·금액·payTo가 실제 값으로 실려 나옵니다. `npm run demo`로 세 엔드포인트를
+테스트넷 USDC로 실제 구매해 정산 3건을 받았습니다(§4 표) — 결제자가 Soroban 인증 항목에 서명하면
+facilitator가 트랜잭션을 제출하고 수수료를 대신 냅니다.
