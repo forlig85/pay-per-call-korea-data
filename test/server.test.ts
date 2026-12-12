@@ -128,14 +128,14 @@ test("withholding answer behind the paywall is correct", () => {
 });
 
 test("address normalization splits a Korean address", () => {
-  const parsed = parseAddress("(16827) 경기 용인시 수지구 포은대로 123 4층");
-  assert.equal(parsed.postal_code, "16827");
-  assert.equal(parsed.sido?.full, "경기도");
-  assert.equal(parsed.sigungu, "용인시 수지구");
-  assert.equal(parsed.road, "포은대로");
-  assert.equal(parsed.building_number?.main, "123");
+  const parsed = parseAddress("(04524) 서울 중구 세종대로 110 4층");
+  assert.equal(parsed.postal_code, "04524");
+  assert.equal(parsed.sido?.full, "서울특별시");
+  assert.equal(parsed.sigungu, "중구");
+  assert.equal(parsed.road, "세종대로");
+  assert.equal(parsed.building_number?.main, "110");
   assert.equal(parsed.detail, "4층");
-  assert.equal(parsed.normalized, "경기도 용인시 수지구 포은대로 123 4층");
+  assert.equal(parsed.normalized, "서울특별시 중구 세종대로 110 4층");
 });
 
 test("address normalization handles a lot-number address", () => {

@@ -20,7 +20,7 @@ const PAYER_SECRET = process.env.PAYER_SECRET;
 const CALLS = [
   "/v1/business-days?operation=add&date=2026-12-24&days=5",
   "/v1/withholding?amount=1100000&type=business&vat=true",
-  "/v1/address?q=" + encodeURIComponent("경기 용인시 수지구 포은대로 123 4층"),
+  "/v1/address?q=" + encodeURIComponent("서울 중구 세종대로 110 4층"),
 ];
 
 async function main() {

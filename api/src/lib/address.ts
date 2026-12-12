@@ -2,7 +2,7 @@
  * Korean address normalizer — deterministic parsing of a Korean postal address into
  * sido / sigungu / road / building number / detail.
  *
- * Scope: it normalizes the text an LLM or a form receives ("경기 용인시 수지구 포은대로 123 4층").
+ * Scope: it normalizes the text an LLM or a form receives ("서울 중구 세종대로 110 4층").
  * It is NOT a geocoder and NOT a building-registry lookup: it does not verify that the address
  * exists, and it does not touch the 도로명주소 API.
  */

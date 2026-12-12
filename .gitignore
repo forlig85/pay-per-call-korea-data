@@ -9,3 +9,6 @@ contracts/ledger/target/
 !contracts/ledger/artifacts/*.wasm
 *.log
 .DS_Store
+
+# Local toolchain (node used in this sandbox)
+.tools/

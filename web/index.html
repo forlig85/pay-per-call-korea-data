@@ -96,7 +96,7 @@ fetch("/v1/meta").then((r) => r.json()).then((meta) => {
       st.textContent = "";
       const q = path === "/v1/business-days" ? "?operation=add&date=2026-12-24&days=5"
               : path === "/v1/withholding" ? "?amount=1100000&type=business&vat=true"
-              : "?q=" + encodeURIComponent("경기 용인시 수지구 포은대로 123 4층");
+              : "?q=" + encodeURIComponent("서울 중구 세종대로 110 4층");
       try {
         const res = await fetch(path + q, { headers: { accept: "application/json" } });
         st.textContent = `HTTP ${res.status} ${res.status === 402 ? "— payment required" : ""}`;
