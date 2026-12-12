@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+data/
+contracts/ledger/target/
+*.wasm
+*.log
+.DS_Store

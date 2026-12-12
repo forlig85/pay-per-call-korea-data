@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pay-per-call Korea Data · x402 on Stellar</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: #0b1020; color: #e6ebf5; }
+  header { padding: 28px 24px 18px; border-bottom: 1px solid #1e2942; background: linear-gradient(180deg,#101933,#0b1020); }
+  h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.2px; }
+  .sub { color: #93a3c4; font-size: 13.5px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 22px 24px 60px; display: grid; gap: 18px; }
+  .row { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .card { background: #121a2e; border: 1px solid #1e2942; border-radius: 12px; padding: 16px 16px 14px; }
+  .card h2 { margin: 0 0 4px; font-size: 15px; }
+  .price { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px;
+           background: #12331f; color: #7ee2a8; font-size: 12px; border: 1px solid #1d5334; }
+  .path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #9fd0ff; }
+  p.desc { color: #93a3c4; font-size: 13px; margin: 6px 0 10px; }
+  button { background: #1d3a6b; color: #eaf2ff; border: 1px solid #2b5296; border-radius: 8px;
+           padding: 7px 12px; font-size: 13px; cursor: pointer; }
+  button:hover { background: #244a86; }
+  pre { background: #0a1220; border: 1px solid #1a2440; border-radius: 8px; padding: 10px;
+        font-size: 12px; overflow: auto; max-height: 260px; margin: 10px 0 0; white-space: pre-wrap; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 4px 10px; font-size: 13px; }
+  .kv dt { color: #93a3c4; }
+  .kv dd { margin: 0; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; word-break: break-all; }
+  .status { font-size: 12px; margin-top: 8px; color: #ffcf7a; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #1a2440; }
+  th { color: #93a3c4; font-weight: 500; }
+  a { color: #8fc7ff; }
+  .note { font-size: 12.5px; color: #93a3c4; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pay-per-call Korea Data <span style="color:#7ee2a8;font-size:13px;vertical-align:middle">x402 · Stellar</span></h1>
+  <div class="sub">An AI agent buys Korean market facts one call at a time in USDC. No account, no API key — the 402 response is the offer.</div>
+</header>
+
+<main>
+  <section class="card">
+    <dl class="kv" id="meta"><dt>loading…</dt><dd></dd></dl>
+  </section>
+
+  <section class="row" id="endpoints"></section>
+
+  <section class="card">
+    <h2>Settlement ledger</h2>
+    <p class="desc">Every paid call after settlement, with its Stellar transaction hash. <a href="/ledger">raw JSON</a></p>
+    <div id="ledger">loading…</div>
+  </section>
+
+  <section class="card">
+    <h2>Make a real paid call</h2>
+    <p class="desc">A browser cannot sign a Soroban authorization entry safely, so the paid loop runs from the CLI:</p>
+    <pre>npm run setup:testnet     # creates + funds testnet accounts, writes .env (gitignored)
+npm run demo              # pays for all three endpoints with testnet USDC</pre>
+    <p class="note">The buttons above send the same requests without payment, so you can read the exact 402 challenge an agent receives.</p>
+  </section>
+</main>
+
+<script>
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+fetch("/v1/meta").then((r) => r.json()).then((meta) => {
+  document.getElementById("meta").innerHTML = `
+    <dt>network</dt><dd>${esc(meta.network)}</dd>
+    <dt>asset</dt><dd>USDC · ${esc(meta.asset.contract)}</dd>
+    <dt>pay to</dt><dd>${esc(meta.pay_to)}</dd>
+    <dt>facilitator</dt><dd>self-hosted · ${esc(meta.facilitator.signer)}</dd>
+    <dt>dataset</dt><dd>${esc(meta.dataset_version)}</dd>`;
+
+  const box = document.getElementById("endpoints");
+  box.innerHTML = meta.endpoints.map((e) => `
+    <article class="card">
+      <h2>${esc(e.summary)}<span class="price">${esc(e.price)}</span></h2>
+      <div class="path">GET ${esc(e.path)}</div>
+      <p class="desc">${esc(e.params)}</p>
+      <button data-path="${esc(e.path)}">Request without payment</button>
+      <div class="status" id="st-${esc(e.path)}"></div>
+      <pre id="out-${esc(e.path)}" hidden></pre>
+    </article>`).join("");
+
+  box.querySelectorAll("button[data-path]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const path = btn.dataset.path;
+      const out = document.getElementById("out-" + path);
+      const st = document.getElementById("st-" + path);
+      out.hidden = false;
+      out.textContent = "requesting…";
+      st.textContent = "";
+      const q = path === "/v1/business-days" ? "?operation=add&date=2026-12-24&days=5"
+              : path === "/v1/withholding" ? "?amount=1100000&type=business&vat=true"
+              : "?q=" + encodeURIComponent("경기 용인시 수지구 포은대로 123 4층");
+      try {
+        const res = await fetch(path + q, { headers: { accept: "application/json" } });
+        st.textContent = `HTTP ${res.status} ${res.status === 402 ? "— payment required" : ""}`;
+        const paymentRequired = res.headers.get("PAYMENT-REQUIRED");
+        const body = await res.text();
+        out.textContent = (paymentRequired ? "PAYMENT-REQUIRED header:\n" + paymentRequired + "\n\n" : "")
+          + "body:\n" + body;
+      } catch (err) {
+        st.textContent = "request failed: " + err.message;
+      }
+    });
+  });
+});
+
+async function loadLedger() {
+  const el = document.getElementById("ledger");
+  try {
+    const data = await fetch("/ledger").then((r) => r.json());
+    if (!data.count) {
+      el.innerHTML = `<p class="note">No settled calls yet. Run <code>npm run demo</code> to create one.</p>`;
+      return;
+    }
+    el.innerHTML = `
+      <p class="note">${data.count} settled call(s) · ${data.total_atomic} atomic units total (7 decimals)</p>
+      <table><thead><tr><th>time</th><th>resource</th><th>payer</th><th>amount</th><th>tx</th></tr></thead><tbody>
+      ${data.recent.map((e) => `<tr>
+        <td>${esc(new Date(e.ts).toLocaleString())}</td>
+        <td>${esc(e.resource)}</td>
+        <td>${esc((e.payer || "").slice(0, 8))}…</td>
+        <td>${esc(e.amount_atomic)}</td>
+        <td><a href="${esc(e.explorer_url)}" target="_blank" rel="noreferrer">${esc(e.tx.slice(0, 10))}…</a></td>
+      </tr>`).join("")}
+      </tbody></table>`;
+  } catch {
+    el.textContent = "ledger unavailable";
+  }
+}
+loadLedger();
+</script>
+</body>
+</html>

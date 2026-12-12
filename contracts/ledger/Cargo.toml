@@ -1,0 +1,23 @@
+[package]
+name = "revenue-ledger"
+version = "0.1.0"
+edition = "2021"
+description = "On-chain settlement ledger for the pay-per-call Korea data API (x402 on Stellar)"
+license = "MIT"
+authors = ["Make A Rich"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = "30.0.0"
+
+[dev-dependencies]
+soroban-sdk = { version = "30.0.0", features = ["testutils"] }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false

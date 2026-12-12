@@ -1,0 +1,36 @@
+{
+  "name": "pay-per-call-korea-data-stellar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pay-per-call Korean market data API for AI agents, settled on Stellar with x402 + Soroban",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/api/src/server.js",
+    "dev": "tsx api/src/server.ts",
+    "test": "tsx --test test/*.test.ts",
+    "demo": "tsx scripts/demo-client.ts",
+    "setup:testnet": "tsx scripts/setup-testnet.ts",
+    "build:contract": "cd contracts/ledger && cargo build --target wasm32v1-none --release",
+    "test:contract": "cd contracts/ledger && cargo test",
+    "deploy:contract": "tsx scripts/deploy-contract.ts",
+    "record:onchain": "tsx scripts/record-onchain.ts"
+  },
+  "author": "Make A Rich",
+  "license": "MIT",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^14.2.0",
+    "@x402/core": "^2.34.0",
+    "@x402/express": "^2.34.0",
+    "@x402/fetch": "^2.34.0",
+    "@x402/stellar": "^2.34.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
