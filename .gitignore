@@ -12,3 +12,6 @@ contracts/ledger/target/
 
 # Local toolchain (node used in this sandbox)
 .tools/
+
+# .github/workflows/ci.yml is added on GitHub directly, so it is kept out of local commits
+.github/workflows/ci.yml
