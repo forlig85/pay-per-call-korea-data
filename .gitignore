@@ -6,5 +6,6 @@ dist/
 data/
 contracts/ledger/target/
 *.wasm
+!contracts/ledger/artifacts/*.wasm
 *.log
 .DS_Store

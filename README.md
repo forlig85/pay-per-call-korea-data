@@ -11,7 +11,7 @@ Built for **Stellar Hacks: Full Orbit** (DoraHacks, submissions 2026-12-15 → 2
 | RevenueLedger contract (testnet, live) | [`CBASBFFIKRDB76GME6K2OOZRAPSELHIVS627EH2QMXSYTWKSSKGTI6KF`](https://stellar.expert/explorer/testnet/contract/CBASBFFIKRDB76GME6K2OOZRAPSELHIVS627EH2QMXSYTWKSSKGTI6KF) |
 | Initialisation tx | [`90c79cfa…c888`](https://stellar.expert/explorer/testnet/tx/90c79cfa6bb1b769f49b94675de8e08c29fb2422b7c96ce40f91b6247358c888) |
 | Wasm hash | `3b08063c7e4b36aa88f8b15b4c30e6c964b4bb9535b0b5103b60b34ea572aa62` |
-| Contract size | 29,481 bytes (`wasm32v1-none`, soroban-sdk 30) |
+| Contract size | 29,481 bytes (`wasm32v1-none`, soroban-sdk 30) — build artifact kept at `contracts/ledger/artifacts/revenue_ledger.wasm` |
 
 ---
 
