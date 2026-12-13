@@ -74,7 +74,9 @@ withdraw(admin, amount) -> Vec<(Address, i128)>      // USDC out to the recipien
 ```
 
 Deployed and initialised on testnet — `totals()` reads `[0, "0"]` and `splits()` reads
-`[{bps: 10000, recipient: GCEEDAT4…}]` right now.
+`[{bps: 10000, recipient: GCEEDAT4…}]` right now. The three settlements above are **not mirrored
+on-chain yet**: `npm run record:onchain` replays `data/ledger.json` into `record()` with the admin
+key, and it is the one step of the loop this repo has not exercised end to end.
 
 ## 3. Quick start
 
@@ -126,12 +128,11 @@ Verified on 2026-12-13 (testnet, this repo):
   The payer (`GBHK4UB2…JWNV`) authorizes the USDC transfer with a Soroban authorization entry and
   never touches the transaction envelope; the facilitator's account (`GA3MGUHT…QEBQ`)
   submits it and pays the network fee (0.0011634 XLM per call).
-
-Not yet done in this workspace, and the reason:
-
-- **Contract unit tests compile but were not executed here**: the sandbox hit its memory ceiling
-  building `stellar-xdr` for the host target (`rustc-LLVM ERROR: out of memory`). The wasm build
-  succeeds, and CI (`.github/workflows/ci.yml`) runs the tests on GitHub runners.
+- **CI is green on GitHub Actions** — [`ci` run 49043407584](https://github.com/forlig85/pay-per-call-korea-data/actions/runs/49043407584)
+  (2026-12-13): *API build + tests* 19s, *Soroban contract build + tests* 1m38s. That run is also
+  how the contract's 7 unit tests were executed: the local sandbox hit its memory ceiling building
+  `stellar-xdr` for the host target (`rustc-LLVM ERROR: out of memory`), while the wasm build works
+  in both places.
 
 ## 5. Repository map
 
@@ -164,6 +165,7 @@ test/server.test.ts      10 tests, no funds needed
 - [x] Public repo with README and "how to run" (this file)
 - [x] Stellar testnet contract id + transaction hashes
 - [x] Execute `npm run demo` with testnet USDC and paste three settlement hashes into §4
+- [x] CI green on the first push (API + contract jobs)
 - [ ] Optional 3-minute screen recording (not required by the rules — no AI-video risk)
 - [ ] Push the repo under the Make A Rich brand, then submit on DoraHacks
 - [ ] After winning: Didit identity check + W-8BEN within 14 days (XLM payout; exchange deposits need a memo)
@@ -193,4 +195,5 @@ Stellar 위에서 x402로 호출당 USDC를 받는 **한국 시장 데이터 API
 온체인에 기록하고 수익을 bps로 분배합니다. `npm test` 10개가 통과하며, 402 응답에는
 `stellar:testnet`·USDC 계약주소·금액·payTo가 실제 값으로 실려 나옵니다. `npm run demo`로 세 엔드포인트를
 테스트넷 USDC로 실제 구매해 정산 3건을 받았습니다(§4 표) — 결제자가 Soroban 인증 항목에 서명하면
-facilitator가 트랜잭션을 제출하고 수수료를 대신 냅니다.
+facilitator가 트랜잭션을 제출하고 수수료를 대신 냅니다. GitHub Actions의 `ci`도 두 잡 모두 통과했습니다
+(API 19초, Soroban 컨트랙트 빌드·테스트 1분 38초).
