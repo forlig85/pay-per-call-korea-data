@@ -73,17 +73,19 @@ distribution(amount) -> Vec<(Address, i128)>         // 70/30 with the remainder
 withdraw(admin, amount) -> Vec<(Address, i128)>      // USDC out to the recipients
 ```
 
-Deployed and initialised on testnet — `totals()` reads `[0, "0"]` and `splits()` reads
-`[{bps: 10000, recipient: GCEEDAT4…}]` right now. The three settlements above are **not mirrored
-on-chain yet**: `npm run record:onchain` replays `data/ledger.json` into `record()` with the admin
-key, and it is the one step of the loop this repo has not exercised end to end.
+Deployed and initialised on testnet — `totals()` reads `[9, "600000"]` and `splits()` reads
+`[{bps: 10000, recipient: GCEEDAT4…}]`. **The loop is closed:** `npm run record:onchain` replayed
+`data/ledger.json` into `record()` and all nine settled calls are on chain (`get_call(1..9)` returns
+`business_days` / `withholding` / `address` with the payer and amount; ledgers 6,221,008–6,221,016).
+The local ledger files each call under the path that was actually paid for
+(`/v1/withholding`, …), which is what `/v1/meta` and `/ledger` promise.
 
 ## 3. Quick start
 
 ```bash
 npm ci
 npm run build          # TypeScript → dist/
-npm test               # 10 tests: 402 challenge, prices, asset, facilitator kind, address parsing
+npm test               # 11 tests: 402 challenge, prices, asset, facilitator kind, address parsing, ledger resource path
 
 npm run setup:testnet  # 3 funded testnet accounts + USDC trustlines → .env (chmod 600)
 npm run dev            # API on http://127.0.0.1:8080 ; open /demo
@@ -128,6 +130,15 @@ Verified on 2026-12-13 (testnet, this repo):
   The payer (`GBHK4UB2…JWNV`) authorizes the USDC transfer with a Soroban authorization entry and
   never touches the transaction envelope; the facilitator's account (`GA3MGUHT…QEBQ`)
   submits it and pays the network fee (0.0011634 XLM per call).
+- **`/ledger` names what was sold.** A settled call is recorded under its request path, not a
+  placeholder: a second `npm run demo` on 2026-12-13 (txs `b461ead6…9df2`, `97dea023…6c08`,
+  `fa6aaec6…fd95c`) returned `by_resource: {"/v1/business-days": …, "/v1/withholding": …,
+  "/v1/address": …}`. The path comes from the live HTTP request (or `paymentPayload.resource.url`),
+  because x402 v2 keeps the resource URL on the payload and not on `PaymentRequirements`.
+- **The revenue ledger contract holds the same nine calls.** `record:onchain` wrote them with the
+  admin key; a simulated read of the deployed contract returns `totals() = [9, "600000"]` and a
+  `CallRecord { payer, resource: "withholding" | "business_days" | "address", amount, ledger }`
+  for each index 1–9.
 - **CI is green on GitHub Actions** — [`ci` run 49043407584](https://github.com/forlig85/pay-per-call-korea-data/actions/runs/49043407584)
   (2026-12-13): *API build + tests* 19s, *Soroban contract build + tests* 1m38s. That run is also
   how the contract's 7 unit tests were executed: the local sandbox hit its memory ceiling building
@@ -147,7 +158,7 @@ api/src/data/holidays.ts 2023–2027 Korean holidays (dataset 2026-12-12)
 contracts/ledger/        Soroban RevenueLedger (Rust, 7 tests)
 web/index.html           /demo — reads the live 402 challenge in a browser
 scripts/                 setup-testnet · demo-client · deploy-contract · record-onchain
-test/server.test.ts      10 tests, no funds needed
+test/server.test.ts      11 tests, no funds needed
 .github/workflows/ci.yml API build+tests and contract build+tests
 ```
 
@@ -158,7 +169,7 @@ test/server.test.ts      10 tests, no funds needed
 | **Working product (30)** | Clone → `npm ci && npm run build && npm test` passes; `npm run dev` serves a 402 an agent can pay; the facilitator is in the repo, not a rented endpoint; the contract is deployed and readable on testnet. |
 | **Innovation (25)** | Two things the field has not combined: a *self-hosted* Stellar facilitator (no third-party account), and an on-chain revenue ledger that splits pay-per-call income by bps. Korean local data as the product is a moat a global team cannot copy in a weekend. |
 | **Market potential (25)** | Every Korean agency/processor invoice calculation, every cross-border agent touching KRW, every logistics bot counting Korean holidays. Sub-cent prices with 7-decimal USDC make the unit economics work; the same wrapper resells on MCPize (x402 on Base) with the same tools. |
-| **Code quality (20)** | Typed end-to-end, 10 API tests + 7 contract tests, no secrets in the repo, `.env` gitignored, honest limits documented, CI on every push. |
+| **Code quality (20)** | Typed end-to-end, 11 API tests + 7 contract tests, no secrets in the repo, `.env` gitignored, honest limits documented, CI on every push. |
 
 ## 7. Submission checklist (DoraHacks, opens 2026-12-15 01:00 KST, closes 2026-12-30 05:00 KST)
 
@@ -192,8 +203,9 @@ Stellar 위에서 x402로 호출당 USDC를 받는 **한국 시장 데이터 API
 계산/역산(3.3%·8.8%·15.4%·일용근로, VAT, 10원 절사)**, **한국 주소 정규화**.
 
 테스트넷에 `RevenueLedger` 컨트랙트를 배포·초기화해 두었고(`CBASBFFI…I6KF`), 정산된 호출을
-온체인에 기록하고 수익을 bps로 분배합니다. `npm test` 10개가 통과하며, 402 응답에는
+온체인에 기록하고 수익을 bps로 분배합니다. `npm test` 11개가 통과하며, 402 응답에는
 `stellar:testnet`·USDC 계약주소·금액·payTo가 실제 값으로 실려 나옵니다. `npm run demo`로 세 엔드포인트를
 테스트넷 USDC로 실제 구매해 정산 3건을 받았습니다(§4 표) — 결제자가 Soroban 인증 항목에 서명하면
-facilitator가 트랜잭션을 제출하고 수수료를 대신 냅니다. GitHub Actions의 `ci`도 두 잡 모두 통과했습니다
-(API 19초, Soroban 컨트랙트 빌드·테스트 1분 38초).
+facilitator가 트랜잭션을 제출하고 수수료를 대신 냅니다. `npm run record:onchain`까지 실행해 정산 9건을
+컨트랙트에 기록했습니다(`totals() = [9, 600000]`, `get_call(1..9)`에 `business_days`·`withholding`·
+`address`). GitHub Actions의 `ci`도 두 잡 모두 통과했습니다(API 19초, Soroban 컨트랙트 빌드·테스트 1분 38초).

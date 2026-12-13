@@ -67,6 +67,60 @@ function requireString(value: unknown, name: string): string {
   return v.trim();
 }
 
+/** The HTTP request the x402 express middleware hands to the settle hook. */
+interface SettlementTransport {
+  request?: {
+    path?: string;
+    decodedPath?: string;
+    routePattern?: string;
+    adapter?: { getPath?: () => string; getUrl?: () => string };
+  };
+}
+
+/**
+ * Normalises anything that identifies the paid resource into a plain path: a full URL, a request
+ * path, or a route pattern such as `"GET /v1/withholding"`. Returns undefined when the value
+ * carries no path at all.
+ */
+function normalizeResourcePath(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const raw = value.trim();
+  if (!raw) return undefined;
+  const pattern = /^[A-Za-z]+\s+(\/\S*)$/.exec(raw); // "GET /v1/withholding"
+  const candidate = pattern ? pattern[1] : raw;
+  try {
+    return new URL(candidate).pathname;
+  } catch {
+    /* not an absolute URL — treat it as a path */
+  }
+  if (!candidate.startsWith("/")) return undefined;
+  return candidate.split("#")[0].split("?")[0];
+}
+
+/**
+ * The path recorded in the ledger for a settled call.
+ *
+ * x402 v2 keeps the resource URL on `paymentPayload.resource`, not on `PaymentRequirements`, and
+ * the settle hook's transport context carries the live Express request. Reading only
+ * `requirements.resource` is why every entry used to be filed as `"unknown"`.
+ */
+export function settlementResourcePath(context: SettleResultContext): string {
+  const request = (context.transportContext as SettlementTransport | undefined)?.request;
+  const candidates = [
+    request?.decodedPath,
+    request?.path,
+    request?.adapter?.getPath?.(),
+    context.paymentPayload?.resource?.url,
+    request?.adapter?.getUrl?.(),
+    request?.routePattern,
+  ];
+  for (const candidate of candidates) {
+    const path = normalizeResourcePath(candidate);
+    if (path) return path;
+  }
+  return "unknown";
+}
+
 export function createApp(config: AppConfig): AppBundle {
   const app = express();
   app.disable("x-powered-by");
@@ -81,29 +135,17 @@ export function createApp(config: AppConfig): AppBundle {
   );
 
   resourceServer.onAfterSettle(async (context: SettleResultContext) => {
-    const { result, requirements } = context as unknown as {
-      result: { transaction?: string; payer?: string };
-      requirements: {
-        payTo: string;
-        asset: string;
-        network: string;
-        amount?: string;
-        maxAmountRequired?: string;
-        resource?: string;
-      };
-    };
+    const { result, requirements } = context;
     if (!result?.transaction) return;
-    let resource = requirements.resource ?? "unknown";
-    try {
-      resource = new URL(resource).pathname;
-    } catch {
-      /* keep the raw value */
+    const resource = settlementResourcePath(context);
+    if (resource === "unknown") {
+      console.warn("[ledger] settled call carries no resource path; recording it as unknown");
     }
     try {
       await ledger.record({
         resource,
         payer: result.payer ?? null,
-        amount_atomic: String(requirements.amount ?? requirements.maxAmountRequired ?? "0"),
+        amount_atomic: String(result.amount ?? requirements.amount ?? "0"),
         asset: requirements.asset,
         network: requirements.network,
         tx: result.transaction,

@@ -12,7 +12,7 @@ import { join } from "node:path";
 import type { Server } from "node:http";
 import { Keypair } from "@stellar/stellar-sdk";
 import { USDC_TESTNET_ADDRESS } from "@x402/stellar";
-import { createApp } from "../api/src/app.js";
+import { createApp, settlementResourcePath } from "../api/src/app.js";
 import { loadConfig } from "../api/src/config.js";
 import { parseAddress } from "../api/src/lib/address.js";
 import { calcWithholding } from "../api/src/lib/withholding.js";
@@ -101,6 +101,30 @@ test("facilitator advertises the Stellar exact scheme", async () => {
   assert.ok(kind, "stellar:testnet kind missing");
   assert.equal(kind.scheme, "exact");
   assert.equal(kind.x402Version, 2);
+});
+
+test("settled calls are filed under the path that was paid for", () => {
+  const payloadOnly = {
+    paymentPayload: { resource: { url: "http://127.0.0.1:8080/v1/withholding?amount=1100000&type=business" } },
+  } as unknown as Parameters<typeof settlementResourcePath>[0];
+  assert.equal(settlementResourcePath(payloadOnly), "/v1/withholding");
+
+  const fromRequest = {
+    paymentPayload: {},
+    transportContext: {
+      request: {
+        path: "/v1/business-days",
+        decodedPath: "/v1/business-days",
+        routePattern: "GET /v1/business-days",
+        adapter: { getPath: () => "/v1/business-days", getUrl: () => "http://127.0.0.1:8080/v1/business-days?days=5" },
+      },
+    },
+  } as unknown as Parameters<typeof settlementResourcePath>[0];
+  assert.equal(settlementResourcePath(fromRequest), "/v1/business-days");
+
+  // x402 v2 never puts a resource on PaymentRequirements, so a bare context must not silently pass.
+  const empty = {} as unknown as Parameters<typeof settlementResourcePath>[0];
+  assert.equal(settlementResourcePath(empty), "unknown");
 });
 
 test("ledger starts empty and the demo page is served", async () => {
